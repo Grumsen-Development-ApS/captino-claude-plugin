@@ -35,9 +35,9 @@ The consent screen lists these resources. Write access implies read.
 
 | Resource | Access levels | OAuth scopes | Unlocks |
 | :-- | :-- | :-- | :-- |
-| Funnel | read, write | `funnel:read`, `funnel:write` | `list_funnels`, `get_funnel`, `list_funnel_steps`, `get_page_builder_reference`, `get_page_project`, `validate_page_project`; write adds `create_funnel`, `update_funnel`, `set_funnel_active`, `create_funnel_step`, `set_funnel_step_visibility`, `set_funnel_step_form`, `set_form_step_completion`, `delete_funnel`, `save_page_project`, `publish_page` |
-| Contact | read, write | `contact:read`, `contact:write` | `list_contacts`, `list_leads`, `get_contact`, `get_contact_activity`, `list_contact_opt_ins`, `get_contact_pipeline_stats`, `get_contact_options`; write adds `update_contact`, `create_contact_meeting` |
-| Performance | read | `performance:read` | `list_funnel_performance`, `get_funnel_performance`, `compare_funnel_performance_with_previous_period`, `get_funnel_step_performance`, `get_funnel_conversion_stats`, `get_form_step_performance`, `compare_funnels` |
+| Funnel | read, write | `funnel:read`, `funnel:write` | `list_funnels`, `get_funnel`, `list_funnel_steps`, `get_page_builder_reference`, `get_page_project`, `validate_page_project`; write adds `create_funnel`, `update_funnel`, `set_funnel_active`, `create_funnel_step`, `set_funnel_step_visibility`, `set_funnel_step_form`, `set_form_step_completion`, `delete_funnel`, `save_page_project`, `publish_page`, `create_tracked_link` |
+| Contact | read, write | `contact:read`, `contact:write` | `list_contacts`, `list_leads`, `get_contact`, `get_contact_activity`, `get_contact_journey`, `list_contact_opt_ins`, `get_contact_pipeline_stats`, `get_contact_options`; write adds `update_contact`, `create_contact_meeting` |
+| Performance | read | `performance:read` | `list_funnel_performance`, `get_funnel_performance`, `compare_funnel_performance_with_previous_period`, `get_funnel_step_performance`, `get_funnel_conversion_stats`, `get_form_step_performance`, `compare_funnels`, `get_funnel_analytics_summary`, `get_funnel_analytics_timeseries`, `get_funnel_analytics_sources`, `get_funnel_analytics_steps`, `get_funnel_analytics_audience`, `get_funnel_analytics_realtime`, `get_form_field_analytics`, `list_tracked_links`, `list_analytics_alerts` |
 | Subscription | read | `subscription:read` | `get_subscription`, `get_subscription_usage` |
 | Form | read, write | `form:read`, `form:write` | `list_forms`, `get_form`, `list_form_responses`, `get_form_performance`; write adds `create_form`, `update_form`, `publish_form`, `delete_form` |
 
@@ -73,6 +73,7 @@ different URL or with a token from somewhere else.
 | `Unable to connect` / `ConnectionRefused` | Network, VPN or proxy blocks `api.captino.io`, or the API is down | Check `curl -sI https://api.captino.io/mcp` (a 401 is the healthy answer without a sign-in); check the network, then `/mcp` → reconnect |
 | `404 ... not found` on a specific id | The GUID belongs to another account or was deleted | Look the item up again with `list_funnels` or `list_contacts` |
 | Contacts missing from lists, `hiddenContacts > 0` | Subscription contact limit reached | Not an auth issue. Upgrade the plan in Captino |
+| `Performance and funnel analytics are part of the paid plans` | The account has no active paid plan; funnel analytics, tracked links, alerts, `get_contact_journey`, `list_funnel_performance`, `get_funnel_step_performance` and `compare_funnels` need one | Not an auth issue. Upgrade the plan in Captino; signing in again does not help |
 
 ## Verify
 
