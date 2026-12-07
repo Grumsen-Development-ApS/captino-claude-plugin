@@ -1,6 +1,6 @@
 ---
 name: lead-followup
-description: Act on a Captino lead or contact - set its quality (Good, NotRelevant, Spam), move it through the pipeline (Lead to Opportunity, Customer or Lost), set the deal value, add a note, or schedule a meeting. Use when the user says "mark X as opportunity", "this lead is spam", "we closed the deal with X", "set the value to", "add a note to", "book a meeting with", or otherwise wants to update a contact.
+description: Act on a Captino lead or contact - set its quality (Good, NotRelevant, Spam), move it through the pipeline (Lead to Opportunity, Customer or Lost), set the deal value, add a note, or schedule a meeting, with how the lead found the funnel and what it viewed as context. Use when the user says "mark X as opportunity", "this lead is spam", "we closed the deal with X", "set the value to", "add a note to", "book a meeting with", or otherwise wants to update a contact.
 ---
 
 # Lead follow-up
@@ -12,10 +12,18 @@ what you change.
 ## Prerequisites
 
 Uses the Captino MCP tools `list_contacts`, `get_contact`, `get_contact_options`,
-`update_contact` and `create_contact_meeting`. Needs **Contact: write** access
-(write implies read), granted when connecting Captino. If `update_contact` or
-`create_contact_meeting` is not listed, only read access was granted; tell the
-user and point them to the `captino-setup` skill instead of trying workarounds.
+`get_contact_journey`, `update_contact` and `create_contact_meeting`. Needs
+**Contact: write** access (write implies read), granted when connecting
+Captino. If `update_contact` or `create_contact_meeting` is not listed, only
+read access was granted; tell the user and point them to the `captino-setup`
+skill instead of trying workarounds.
+
+**Paid plan.** `get_contact_journey` is funnel analytics and needs an active
+paid Captino plan; the other tools here work on every plan. If it fails with
+"Performance and funnel analytics are part of the paid plans", tell the user
+the journey needs an active paid plan and that they can upgrade in Captino.
+Don't retry it or piece the visits together from other tools; carry on with
+the change the user asked for.
 
 ## Domain facts
 
@@ -26,6 +34,13 @@ user and point them to the `captino-setup` skill instead of trying workarounds.
   their value. **Exception:** `note` replaces the whole note.
 - `create_contact_meeting` takes `scheduledAt` as ISO 8601 with offset, optional
   `title` and `note`, and updates the contact's `meetingDate` automatically.
+- `firstTouch` on the contact is how it first found a funnel: `at`, `channel`
+  (`Direct`, `PaidSocial`, `PaidSearch`, `OrganicSocial`, `OrganicSearch`,
+  `Email`, `Referral`, `Other`), `referrerHost`, UTM parameters and
+  `clickIdType`. It is null when no tracked visit is linked to the contact.
+  Opportunities, customers and revenue in Captino's analytics are attributed to
+  this source, so status and `value` set here feed the revenue per channel and
+  campaign.
 
 ## Workflow
 
@@ -38,8 +53,8 @@ tool for it.
 
 ### 2. Show the current state before changing it
 
-Call `get_contact` and keep `status`, `qualityStatus`, `value`, `note` and
-`meetingDate`. Sanity-check the request against it:
+Call `get_contact` and keep `status`, `qualityStatus`, `value`, `note`,
+`meetingDate` and `firstTouch`. Sanity-check the request against it:
 
 - Moving backwards in the pipeline (for example `Customer` → `Lead`) or to
   `Lost` from `Customer` is unusual. Do it if asked, but say what the current
@@ -48,6 +63,14 @@ Call `get_contact` and keep `status`, `qualityStatus`, `value`, `note` and
   scheduled meeting deserves a one-line heads-up.
 - If the user asks to "add" to the note, fetch the existing note and send the
   existing text plus the addition; sending only the addition would erase it.
+
+When the user wants context to qualify a lead ("is this lead worth a call",
+"how engaged is X"), call `get_contact_journey` and summarise in two or three
+lines: how they first arrived (channel and campaign), how many visits, which
+steps they viewed and for how long, and whether they came back after signing
+up. Visitors are recognised per calendar month without cookies, so visits from
+other months can be missing; don't read a short journey as low interest on its
+own.
 
 ### 3. Apply the change
 

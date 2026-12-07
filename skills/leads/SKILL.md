@@ -1,6 +1,6 @@
 ---
 name: leads
-description: Review Captino leads and contacts - list new or recent leads, search a contact by name, email or phone, see which funnel a lead came from, their opt-ins, activity and meetings, and pipeline counts per status. Use when the user asks "any new leads", "who signed up this week", "show my leads", "find contact X", "what did this lead do", "where did this lead come from", or "how many leads, opportunities or customers do I have".
+description: Review Captino leads and contacts - list new or recent leads, search a contact by name, email or phone, see how a lead found the funnel (first touch channel and campaign), its visits, opt-ins, activity and meetings, and pipeline counts per status. Use when the user asks "any new leads", "who signed up this week", "find contact X", "what did this lead do", "where did this lead come from", or "how many leads, opportunities or customers do I have".
 ---
 
 # Leads
@@ -11,10 +11,18 @@ a lead (status, value, note, meeting) use the `lead-followup` skill.
 ## Prerequisites
 
 Uses the Captino MCP tools `list_leads`, `list_contacts`, `get_contact`,
-`get_contact_activity`, `list_contact_opt_ins`, `get_contact_pipeline_stats`
-and `get_contact_options`. Needs **Contact: read** access, granted when
-connecting Captino. If the tools are missing or fail with 401/403, run the
-`captino-setup` skill.
+`get_contact_activity`, `get_contact_journey`, `list_contact_opt_ins`,
+`get_contact_pipeline_stats` and `get_contact_options`. Needs **Contact: read**
+access, granted when connecting Captino. If the tools are missing or fail with
+401/403, run the `captino-setup` skill.
+
+**Paid plan.** `get_contact_journey` is funnel analytics and needs an active
+paid Captino plan; the other tools here work on every plan. If it fails with
+"Performance and funnel analytics are part of the paid plans", tell the user
+the visit-by-visit journey needs an active paid plan and that they can upgrade
+in Captino. Don't retry it and don't piece visits together from other tools;
+answer with the contact's first touch, activity and opt-ins and say that the
+journey is not available.
 
 ## Domain facts
 
@@ -32,6 +40,16 @@ connecting Captino. If the tools are missing or fail with 401/403, run the
 - There is no server-side date filter. For "this week" or "since Monday",
   order by `createdAt` descending and stop paging once `createdAt` is older
   than the cutoff.
+- `firstTouch` on every contact (from `list_leads`, `list_contacts` and
+  `get_contact`) is how the contact first found a funnel: `at`, `channel`
+  (`Direct`, `PaidSocial`, `PaidSearch`, `OrganicSocial`, `OrganicSearch`,
+  `Email`, `Referral`, `Other`), `referrerHost`, `utmSource`, `utmMedium`,
+  `utmCampaign`, `utmContent`, `utmTerm`, `clickIdType` (the ad click id, such
+  as `Fbclid` for Meta or `Gclid` for Google Ads) and `landingFunnelStepId`.
+  It is null when no tracked visit is linked to the contact.
+- Visitors are recognised per calendar month without cookies, so visits from
+  other months can be missing and a visit can occasionally belong to someone
+  else. Raw visits are kept 13 months.
 
 ## Workflow
 
@@ -44,9 +62,13 @@ connecting Captino. If the tools are missing or fail with 401/403, run the
    still inside the period.
 3. Present a table: name, email, status, quality, created (date only),
    deal value if non-zero. Group by day if there are more than ~15.
-4. If the user wants the source funnel for each lead, call
-   `list_contact_opt_ins` per lead (this is one call per contact, so do it
-   for at most ~10 leads unless asked) and add a "Source funnel" column.
+4. If the user wants to know where the leads came from, add a "Source"
+   column from each lead's `firstTouch` (channel, plus `utmCampaign` or
+   `referrerHost` when set); it is already in the list, no extra calls. For the
+   funnel they signed up in, call `list_contact_opt_ins` per lead (one call per
+   contact, so at most ~10 leads unless asked) and add a "Funnel" column.
+   For totals per channel or campaign rather than per lead, use the
+   `traffic-sources` skill.
 
 ### Find a contact
 
@@ -54,15 +76,24 @@ connecting Captino. If the tools are missing or fail with 401/403, run the
 2. If exactly one result, call `get_contact` for full details. If several,
    show them and ask which one.
 
-### What did this lead do
+### Where did this lead come from, what did this lead do
 
 1. Resolve the contact as above.
-2. `get_contact_activity` returns `funnelActivities` (per funnel: visits,
+2. `get_contact_journey` returns `firstTouch` with the landing funnel and step
+   names, and `sessions` (visits, newest first, at most 100; `hasMoreSessions`
+   when there are more). Each visit has its source (`channel`, `referrerHost`,
+   UTM parameters, `clickIdType`), `deviceType`, `browser`, `os`,
+   `countryCode`, `pageViews`, `engagedSeconds`, the `steps` viewed in order
+   with engaged seconds, and its `events` (`OptIn`, `FormSubmit`).
+3. `get_contact_activity` returns `funnelActivities` (per funnel: visits,
    opt-ins, form submissions with timestamps), `meetings` and `lastActivity`.
-3. `list_contact_opt_ins` returns each form sign-up with `funnelName`,
+4. `list_contact_opt_ins` returns each form sign-up with `funnelName`,
    `funnelStepId`, `acceptedTerms`, `timeZone`, `createdAt`.
-4. Summarise as a short timeline: first seen, funnels touched, forms submitted,
-   meetings held or scheduled, last activity. Note if `acceptedTerms` is false.
+5. Summarise as a short timeline: how they first arrived (channel and
+   campaign), visits before signing up, steps viewed and time spent, forms
+   submitted, whether they came back after signing up, meetings held or
+   scheduled, last activity. Note if `acceptedTerms` is false. For "where did
+   this lead come from" alone, `firstTouch` from `get_contact` is enough.
 
 ### Pipeline counts
 

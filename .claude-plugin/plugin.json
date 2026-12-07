@@ -2,8 +2,8 @@
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "captino",
   "displayName": "Captino",
-  "version": "0.4.0",
-  "description": "Connects Claude Code to the Captino MCP server (funnels, pages, forms, leads, performance, subscription) and adds skills for funnel analysis, drop-off diagnosis, lead review, lead follow-up, account reports, building funnel pages and building forms.",
+  "version": "0.5.0",
+  "description": "Connects Claude Code to the Captino MCP server (funnels, pages, forms, leads, performance and funnel analytics, subscription) and adds skills for funnel analysis, drop-off diagnosis, traffic sources and campaign attribution, lead review, lead follow-up, account reports, building funnel pages and building forms.",
   "author": {
     "name": "Captino ApS",
     "url": "https://captino.io"
